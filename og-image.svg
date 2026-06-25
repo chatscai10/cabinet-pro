@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" font-family="'Noto Serif TC','PingFang TC',sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6f3ee"/><stop offset="1" stop-color="#ece4d8"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#caa86b"/><stop offset="1" stop-color="#8c5226"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="10" fill="url(#wood)"/>
+
+  <!-- 櫃體插圖 -->
+  <g transform="translate(815,150)">
+    <rect x="0" y="0" width="300" height="330" rx="4" fill="url(#wood)" stroke="#5a3a1d" stroke-width="4"/>
+    <rect x="18" y="18" width="120" height="130" fill="#f3ead9" stroke="#7c4a23" stroke-width="3"/>
+    <rect x="162" y="18" width="120" height="130" fill="#f3ead9" stroke="#7c4a23" stroke-width="3"/>
+    <rect x="18" y="166" width="264" height="50" fill="#e7c98a" stroke="#7c4a23" stroke-width="3"/>
+    <rect x="18" y="230" width="264" height="50" fill="#e7c98a" stroke="#7c4a23" stroke-width="3"/>
+    <circle cx="150" cy="255" r="4" fill="#7c4a23"/>
+    <circle cx="150" cy="191" r="4" fill="#7c4a23"/>
+  </g>
+
+  <!-- 文字 -->
+  <text x="90" y="190" font-size="84" font-weight="900" fill="#2c2620">櫃子計算機 <tspan fill="#b06a36">PRO</tspan></text>
+  <text x="92" y="250" font-size="34" fill="#6f665b">免費線上櫃體設計 · 3D 預覽 · 裁板與報價</text>
+  <g font-size="26" fill="#7c4a23">
+    <text x="92" y="330">✓ 零件清單 BOM</text>
+    <text x="92" y="376">✓ 精細 3D 櫃體預覽</text>
+    <text x="92" y="422">✓ 裁板計畫 · 才數 · 板材利用率</text>
+    <text x="92" y="468">✓ 封邊條 + 五金配件清單</text>
+    <text x="92" y="514">✓ 含工帶料報價 · 14 種範例櫃</text>
+  </g>
+  <text x="90" y="585" font-size="22" fill="#9a9085">謎樣木作 · chatscai10.github.io/cabinet-pro</text>
+</svg>

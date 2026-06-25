@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://chatscai10.github.io/cabinet-pro/sitemap.xml

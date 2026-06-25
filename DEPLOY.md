@@ -76,3 +76,55 @@ Framework Preset 選 **Other**，直接 Deploy。
 - 之後改了內容，記得把 `index.html` 裡的 `?v=12` 版本號 +1（破瀏覽器快取）。
 - （可選優化）目前 Tailwind 走開發版 CDN，會在 console 出現一行 production 提醒；
   純功能無影響。若要更乾淨可改用 Tailwind CLI 編譯成單一 css，但非必要。
+
+---
+
+## 實際部署紀錄（已執行 — 下次照抄即可）
+
+**已上線網址：** <https://chatscai10.github.io/cabinet-pro/>
+**Repo：** <https://github.com/chatscai10/cabinet-pro>（public，gh 帳號 `chatscai10`）
+
+當初是用本機已登入的 `gh` CLI 全自動完成，指令如下（PowerShell，`$repo` = 專案資料夾）：
+
+```powershell
+# 0) 前置：gh 已登入（gh auth status 顯示 chatscai10 active，含 repo + workflow 權限）
+$repo = "D:\網頁\cabinet-pro"
+
+# 1) 本機 git（首次）
+git -C $repo init
+git -C $repo add -A
+git -C $repo commit -m "init"
+git -C $repo branch -M main
+
+# 2) 建 GitHub repo 並推送（一行搞定）
+gh repo create chatscai10/cabinet-pro --public --source="$repo" --remote=origin --push
+
+# 3) 開啟 GitHub Pages（main / root）— 用 -f 巢狀欄位，別用管線傳 JSON（會被編碼弄壞）
+gh api -X POST "/repos/chatscai10/cabinet-pro/pages" -f "source[branch]=main" -f "source[path]=/"
+
+# 4) 查 build 狀態（等到 status=built，約 1~2 分鐘）
+gh api "/repos/chatscai10/cabinet-pro/pages"      # 看 status 與 html_url
+
+# 5) 驗證上線（有外網的 PowerShell）
+Invoke-WebRequest "https://chatscai10.github.io/cabinet-pro/" -UseBasicParsing | Select StatusCode
+```
+
+**之後每次更新（最常用）：**
+```powershell
+# 改完檔案後：把 index.html 的 ?v=NN 版本號 +1（破瀏覽器快取）
+git -C "D:\網頁\cabinet-pro" add -A
+git -C "D:\網頁\cabinet-pro" commit -m "更新說明"
+git -C "D:\網頁\cabinet-pro" push
+# GitHub Pages 自動重建，約 1 分鐘後生效
+```
+
+**踩過的雷（避免重犯）：**
+- Bash 工具在這環境連外 HTTPS 會 SSL 失敗（exit 35）→ 連網的 git/gh/驗證一律用 **PowerShell** 跑。
+- `gh api --input -` 用 PowerShell 管線傳 JSON 會 HTTP 400（編碼）→ 改用 `-f "source[branch]=main" -f "source[path]=/"`。
+- GitHub Pages 免費版需 **public** repo；本 app 純靜態無金鑰，公開安全。
+- 另有 `fried-eat-g` 帳號可選；目前用 active 的 `chatscai10`。
+
+## SEO（已加，讓搜尋找得到）
+- `index.html` 已含：keyword-rich `<title>` / `description` / `keywords`、Open Graph、Twitter Card、JSON-LD(WebApplication)、canonical、`<footer>` 關鍵字說明。
+- 附 `robots.txt`、`sitemap.xml`、`favicon.svg`、`og-image.svg`。
+- （可選）到 Google Search Console 驗證網站並提交 `sitemap.xml` 可加速被索引。
