@@ -1,0 +1,6 @@
+# 本地開發用、不需上傳的檔案
+開啟我-*.html
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db

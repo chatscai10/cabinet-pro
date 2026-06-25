@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>櫃子計算機 PRO — 謎樣木作</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@400;500;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./css/style.css?v=12" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="bg-white border-b" style="border-color:var(--line)">
+    <div class="px-5 py-3 flex items-center justify-between flex-wrap gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-lg shadow"
+             style="background:linear-gradient(135deg,#b9824e,#8c5226)">🪵</div>
+        <div>
+          <div class="flex items-baseline gap-2">
+            <h1 class="text-xl font-bold" style="font-family:'Playfair Display',serif;color:var(--ink)">Cabinet Calculator</h1>
+            <span class="font-bold" style="color:var(--ink)">櫃子計算機 <span style="color:var(--accent)">PRO</span></span>
+          </div>
+          <div class="text-[11px]" style="color:var(--ink-3)">謎樣木作 · 專業裁板計畫與報價 · 新手也能上手 · <span style="color:var(--accent)">v12 白色版</span></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnSave"  class="btn btn-ghost">儲存</button>
+        <button id="btnLoad"  class="btn btn-ghost">載入</button>
+        <button id="btnImport" class="btn btn-ghost">匯入</button>
+        <button id="btnExportJson" class="btn btn-ghost">匯出設定</button>
+        <button id="btnReset" class="btn btn-primary">重置</button>
+      </div>
+    </div>
+    <div class="woodline"></div>
+  </header>
+
+  <!-- 新手導引 + 範例櫃 -->
+  <div class="px-3 pt-3">
+    <div class="card card-pad">
+      <div class="flex items-start gap-3 flex-wrap">
+        <div class="hint-banner flex-1 min-w-[260px]">
+          <b>三步驟做一個櫃子：</b>
+          <span class="inline-flex items-center gap-1"><span class="step-badge" style="width:18px;height:18px;font-size:11px">1</span> 點下方「範例櫃」一鍵套用</span>　→
+          <span class="inline-flex items-center gap-1"><span class="step-badge" style="width:18px;height:18px;font-size:11px">2</span> 拖滑桿改寬高深</span>　→
+          <span class="inline-flex items-center gap-1"><span class="step-badge" style="width:18px;height:18px;font-size:11px">3</span> 看右側報價與裁板，輸出 PDF 叫板</span>
+          <div class="text-[11px] mt-1" style="color:var(--ink-3)">看不懂專有名詞？把滑鼠移到 <span class="help" data-tip="像這樣，會跳出白話解釋。">?</span> 就有白話說明。</div>
+        </div>
+      </div>
+      <div class="text-[11px] font-semibold mt-3 mb-2" style="color:var(--ink-2)">🪑 範例櫃（點一下套用）</div>
+      <div id="presetRow" class="flex gap-2 overflow-x-auto no-sb pb-1"></div>
+    </div>
+  </div>
+
+  <main class="grid grid-cols-1 xl:grid-cols-[340px_minmax(0,1fr)_410px] gap-3 p-3">
+
+    <!-- ============ 左：設定 ============ -->
+    <section class="space-y-3 xl:max-h-[calc(100vh-210px)] xl:overflow-y-auto pr-1 panel-scroll">
+
+      <div class="card card-pad acc">
+        <div class="section-head" data-acc><span class="step-badge">1</span><span class="section-title">櫃體類型與尺寸</span><span class="chev">▾</span></div>
+        <div class="sect-body">
+        <p class="section-sub">先決定櫃子大方向，再用滑桿調整外觀尺寸。</p>
+        <label class="field"><span>名稱</span><input id="name" type="text" value="A 櫃" class="inp" /></label>
+        <label class="field"><span>櫃型
+          <span class="help" data-tip="直立櫃＝高瘦書櫃型；橫躺櫃＝矮寬電視櫃型；九宮格＝格子展示櫃；標準＝一般含層板的箱體。">?</span></span>
+          <select id="type" class="inp">
+            <option value="vertical">直立櫃（高瘦 · 書櫃型）</option>
+            <option value="horizontal">橫躺櫃（矮寬 · 電視櫃型）</option>
+            <option value="grid">九宮格櫃（格子展示）</option>
+            <option value="standard">一般標準櫃</option>
+          </select>
+        </label>
+        <div data-dim="W" class="slider-field"></div>
+        <div data-dim="H" class="slider-field"></div>
+        <div data-dim="D" class="slider-field"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="field"><span>主體板厚(mm)
+            <span class="help" data-tip="櫃身用的木心板厚度，台灣常用 18mm。數字越大越堅固、越重、越貴。">?</span></span>
+            <input id="t" type="number" step="1" value="18" class="inp" /></label>
+          <label class="field"><span>背板厚(mm)
+            <span class="help" data-tip="櫃子背面那片板，通常用 4mm 薄夾板即可。">?</span></span>
+            <input id="backT" type="number" step="1" value="4" class="inp" /></label>
+        </div>
+        </div>
+      </div>
+
+      <div class="card card-pad acc">
+        <div class="section-head" data-acc><span class="step-badge">2</span><span class="section-title">花色與材質</span><span class="chev">▾</span></div>
+        <div class="sect-body">
+        <p class="section-sub">挑櫃身貼皮花色；門片可選不同色做「跳色」。</p>
+        <div class="text-[11px] font-semibold mb-1.5" style="color:var(--ink-2)">主體板材</div>
+        <div id="matGrid" class="grid grid-cols-5 gap-2"></div>
+        <label class="field mt-3"><span>門片 / 抽頭花色
+          <span class="help" data-tip="想做門片與櫃身不同色（跳色）就改這裡；要一致就選同一色。">?</span></span>
+          <select id="doorMaterial" class="inp"></select>
+        </label>
+        <p class="hint">工法：頂底板採 18mm 單面木紋；層板與抽牆（雙面 18mm）；背板 4mm 滿版。</p>
+        </div>
+      </div>
+
+      <div class="card card-pad acc">
+        <div class="section-head" data-acc><span class="step-badge">3</span><span class="section-title">內部配置</span><span class="chev">▾</span></div>
+        <div class="sect-body">
+        <p class="section-sub">決定櫃內要幾層、幾格、有沒有門和抽屜。</p>
+        <div id="gridFields" class="grid grid-cols-2 gap-2 hidden">
+          <label class="field"><span>九宮格 列<span class="help" data-tip="橫向分幾層。3 列＝上中下三排格子。">?</span></span><input id="gridRows" type="number" min="1" max="8" value="3" class="inp" /></label>
+          <label class="field"><span>九宮格 行<span class="help" data-tip="直向分幾欄。3 行＝左中右三直排。">?</span></span><input id="gridCols" type="number" min="1" max="8" value="3" class="inp" /></label>
+        </div>
+        <div id="normalFields" class="grid grid-cols-2 gap-2">
+          <label class="field"><span>層板數<span class="help" data-tip="櫃內水平隔板的數量，用來分層放東西。">?</span></span><input id="shelves" type="number" min="0" max="20" value="3" class="inp" /></label>
+          <label class="field"><span>直立板數<span class="help" data-tip="櫃內垂直隔板（中立板），把空間左右分隔成數欄。">?</span></span><input id="vDividers" type="number" min="0" max="10" value="0" class="inp" /></label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <label class="field"><span>踢腳高(cm)<span class="help" data-tip="櫃子底部內縮的底座高度，讓腳尖有空間、避免底板受潮。0＝無。">?</span></span><input id="plinth" type="number" min="0" max="30" value="8" class="inp" /></label>
+          <label class="field"><span>門片數<span class="help" data-tip="櫃子正面要不要加門。單門或雙門對開。">?</span></span>
+            <select id="doors" class="inp"><option value="0">無</option><option value="1">單門</option><option value="2">雙門</option></select>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <label class="field"><span>抽屜列數(直疊)<span class="help" data-tip="底部抽屜上下堆幾層；每層自動算 4 抽牆＋抽底＋抽頭。">?</span></span><input id="drawerCount" type="number" min="0" max="8" value="0" class="inp" /></label>
+          <label class="field"><span>抽屜行數(並排)<span class="help" data-tip="左右並排幾個抽屜（如電視櫃 3 個並排）；並排處自動加抽屜立板。">?</span></span><input id="drawerCols" type="number" min="1" max="6" value="1" class="inp" /></label>
+        </div>
+        <label class="field mt-2"><span>抽屜區高(cm)<span class="help" data-tip="底部留給抽屜的總高度。若上方沒有層板/門，抽屜會自動填滿整櫃、不留縫隙。">?</span></span><input id="drawerZone" type="number" min="10" max="160" value="36" class="inp" /></label>
+        </div>
+      </div>
+
+      <div class="card card-pad acc">
+        <div class="section-head" data-acc><span class="step-badge">4</span><span class="section-title">裁板與母板</span><span class="chev">▾</span></div>
+        <div class="sect-body">
+        <p class="section-sub">進階設定；不確定就用預設（台灣標準 4尺×8尺）。</p>
+        <label class="field flex-row"><input id="fullBack" type="checkbox" checked style="accent-color:var(--accent)" />
+          <span>背板滿版<span class="help" data-tip="滿版＝背板蓋住整個背面（較穩固）；取消＝背板嵌入內框。">?</span></span></label>
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <label class="field"><span>鋸路(mm)<span class="help" data-tip="鋸片切過會吃掉的木料寬度，台灣常抓 3mm。排版時自動預留。">?</span></span><input id="kerf" type="number" step="0.5" value="3" class="inp" /></label>
+          <label class="field"><span>封邊皮厚(mm)<span class="help" data-tip="貼在板材外露邊緣的薄皮，防潮也美觀，常用 3mm。">?</span></span><input id="bandT" type="number" step="0.5" value="3" class="inp" /></label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <label class="field"><span>母板寬(mm)<span class="help" data-tip="整張原料板的寬。台灣標準木心板 4尺＝1220mm。">?</span></span><input id="boardW" type="number" value="1220" class="inp" /></label>
+          <label class="field"><span>母板長(mm)<span class="help" data-tip="整張原料板的長。台灣標準 8尺＝2440mm。">?</span></span><input id="boardL" type="number" value="2440" class="inp" /></label>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 中：3D ============ -->
+    <section class="card !p-0 overflow-hidden flex flex-col min-h-[480px]">
+      <div class="flex items-center justify-between px-3 py-2 border-b" style="border-color:var(--line);background:var(--card-2)">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="font-bold" style="color:var(--accent-i)">櫃體預覽</span>
+          <span id="previewName" style="color:var(--ink-2)">A 櫃</span>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap justify-end">
+          <button data-toggle="banding" class="tgl on">封邊</button>
+          <button data-toggle="dims"    class="tgl on">尺寸</button>
+          <button data-toggle="grain"   class="tgl on">木紋</button>
+          <button data-toggle="wire"    class="tgl">線框</button>
+          <button id="btnShot"  class="tgl">📷 截圖</button>
+          <button id="btnFit"   class="tgl">⟲ 視角</button>
+        </div>
+      </div>
+      <div id="viewer" class="relative flex-1 min-h-[440px]" style="background:#eef1f4"></div>
+      <div class="grid grid-cols-2 gap-4 px-4 py-2.5 border-t" style="border-color:var(--line);background:var(--card-2)">
+        <label class="flex items-center gap-2 text-xs"><span class="w-20" style="color:var(--ink-2)">爆炸視圖
+          <span class="help" data-tip="把每片板拆開展示，看清楚結構與組裝關係。">?</span></span>
+          <input id="explode" type="range" min="0" max="1" step="0.01" value="0" class="flex-1" /></label>
+        <label class="flex items-center gap-2 text-xs"><span class="w-20" style="color:var(--ink-2)">抽屜/門</span>
+          <input id="openAmt" type="range" min="0" max="1" step="0.01" value="0" class="flex-1" /></label>
+      </div>
+      <div class="px-4 py-1.5 text-[11px] border-t" style="color:var(--ink-3);border-color:var(--line-2)">操作：左鍵拖曳旋轉 · 右鍵拖曳平移 · 滾輪縮放 · 移到任一片可在右側清單高亮</div>
+    </section>
+
+    <!-- ============ 右：清單 / 裁板 / 精算 ============ -->
+    <section class="card !p-0 flex flex-col xl:max-h-[calc(100vh-210px)]">
+      <div class="flex border-b" style="border-color:var(--line)">
+        <button data-tab="bom"  class="tab tab-on">零件清單</button>
+        <button data-tab="cut"  class="tab">裁板計畫</button>
+        <button data-tab="hw"   class="tab">🔩 五金</button>
+        <button data-tab="cost" class="tab">報價</button>
+        <button data-tab="test" class="tab">🔬 驗算</button>
+      </div>
+
+      <div id="chips" class="grid grid-cols-3 gap-2 p-3"></div>
+
+      <div class="flex-1 overflow-y-auto panel-scroll px-3 pb-3">
+        <!-- BOM -->
+        <div data-panel="bom">
+          <p class="text-[11px] mb-2" style="color:var(--ink-3)">每片板的尺寸（長×寬，mm）與封邊長度。相同零件已合併計數。</p>
+          <table class="w-full text-xs">
+            <thead class="bom-head sticky top-0" style="background:#fff">
+              <tr class="text-left"><th>零件</th><th>花色</th><th class="text-right">厚</th><th class="text-right">長</th><th class="text-right">寬</th><th class="text-right">封邊</th></tr>
+            </thead>
+            <tbody id="bomBody"></tbody>
+          </table>
+        </div>
+
+        <!-- 裁板 -->
+        <div data-panel="cut" class="hidden">
+          <div class="flex gap-2 mb-2 items-center">
+            <button id="btnPdfAll" class="btn btn-primary">⤓ 輸出全部 A4 (PDF)</button>
+            <span id="cutSummary" class="text-xs" style="color:var(--ink-2)"></span>
+          </div>
+          <p class="text-[11px] mb-2" style="color:var(--ink-3)">每張母板上的排版圖；線條方向代表木紋走向，可直接拿給板材行叫板。</p>
+          <div id="cutBoards" class="space-y-3"></div>
+        </div>
+
+        <!-- 精算 -->
+        <div data-panel="cost" class="hidden space-y-3">
+          <div class="card-sub">
+            <h3 class="text-sm font-bold mb-2" style="color:var(--accent-i)">封邊條需求</h3>
+            <div id="bandInfo" class="text-xs space-y-1" style="color:var(--ink-2)"></div>
+          </div>
+          <div class="card-sub">
+            <h3 class="text-sm font-bold mb-2" style="color:var(--accent-i)">單價設定
+              <span class="help" data-tip="填入你板材行的報價，下方會即時算總價。才＝台灣板材計價單位，1才＝1尺×1尺面積。">?</span></h3>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <label class="field"><span>18mm 板 / 張</span><input id="price18" type="number" value="1200" class="inp" /></label>
+              <label class="field"><span>4mm 背板 / 張</span><input id="price4" type="number" value="450" class="inp" /></label>
+              <label class="field"><span>封邊條 / 條(8尺)</span><input id="priceBand" type="number" value="60" class="inp" /></label>
+              <label class="field"><span>工資係數 ×<span class="help" data-tip="材料費乘上這個倍數估含工帶料總價。1.6 代表工資約材料的 0.6 倍。">?</span></span><input id="laborK" type="number" step="0.1" value="1.6" class="inp" /></label>
+            </div>
+          </div>
+          <div class="card-sub">
+            <h3 class="text-sm font-bold mb-2" style="color:var(--accent-i)">成本精算</h3>
+            <div id="costInfo" class="text-sm space-y-1" style="color:var(--ink)"></div>
+          </div>
+          <div class="card-sub">
+            <h3 class="text-sm font-bold mb-2" style="color:var(--accent-i)">用料總覽</h3>
+            <div id="matInfo" class="text-xs space-y-1" style="color:var(--ink-2)"></div>
+          </div>
+        </div>
+
+        <!-- 五金配件 -->
+        <div data-panel="hw" class="hidden space-y-3">
+          <div class="hint-banner">依抽屜數、門片高度、層板數自動推算的五金需求清單，可直接拿給五金行報價。</div>
+          <div class="card-sub">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold" style="color:var(--accent-i)">五金配件清單</h3>
+              <span id="hwTotal" class="text-xs font-bold" style="color:var(--accent-i)"></span>
+            </div>
+            <table class="w-full text-sm">
+              <thead class="bom-head"><tr class="text-left"><th>品項</th><th>規格</th><th class="text-right">數量</th></tr></thead>
+              <tbody id="hwInfo"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 驗算 -->
+        <div data-panel="test" class="hidden space-y-3">
+          <div class="hint-banner">這頁用「已知答案的櫃子」自動驗算引擎，並把目前櫃子每一片零件逐片列出，可對照 3D 與裁板圖手動核對。</div>
+          <div class="card-sub">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold" style="color:var(--accent-i)">自動測試案例</h3>
+              <span id="testBadge" class="text-xs font-bold"></span>
+            </div>
+            <div id="testResults" class="text-xs space-y-1"></div>
+          </div>
+          <div class="card-sub">
+            <h3 class="text-sm font-bold mb-2" style="color:var(--accent-i)">目前櫃體 · 逐片零件（測試數據）</h3>
+            <div class="overflow-x-auto no-sb">
+              <table class="w-full text-xs" style="min-width:340px">
+                <thead class="bom-head"><tr class="text-left"><th>#</th><th>零件</th><th class="text-right">厚</th><th class="text-right">長×寬(mm)</th><th class="text-right">封邊</th></tr></thead>
+                <tbody id="pieceDump"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <input id="fileInput" type="file" accept="application/json" class="hidden" />
+
+  <!-- libs -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.136.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.136.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <!-- app -->
+  <script src="./js/textures.js?v=12"></script>
+  <script src="./js/model.js?v=12"></script>
+  <script src="./js/cutting.js?v=12"></script>
+  <script src="./js/viewer.js?v=12"></script>
+  <script src="./js/selftest.js?v=12"></script>
+  <script src="./js/app.js?v=12"></script>
+</body>
+</html>
