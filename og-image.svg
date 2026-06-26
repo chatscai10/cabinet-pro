@@ -22,14 +22,14 @@
   </g>
 
   <!-- 文字 -->
-  <text x="90" y="190" font-size="84" font-weight="900" fill="#2c2620">櫃子計算機 <tspan fill="#b06a36">PRO</tspan></text>
-  <text x="92" y="250" font-size="34" fill="#6f665b">免費線上櫃體設計 · 3D 預覽 · 裁板與報價</text>
-  <g font-size="26" fill="#7c4a23">
-    <text x="92" y="330">✓ 零件清單 BOM</text>
-    <text x="92" y="376">✓ 精細 3D 櫃體預覽</text>
-    <text x="92" y="422">✓ 裁板計畫 · 才數 · 板材利用率</text>
-    <text x="92" y="468">✓ 封邊條 + 五金配件清單</text>
-    <text x="92" y="514">✓ 含工帶料報價 · 14 種範例櫃</text>
+  <text x="90" y="178" font-size="80" font-weight="900" fill="#2c2620">匠算 <tspan fill="#b06a36">PRO</tspan></text>
+  <text x="92" y="232" font-size="30" fill="#6f665b">MakerCalc · 免費木作計算工具箱</text>
+  <g font-size="25" fill="#7c4a23">
+    <text x="92" y="312">✓ 櫃體 3D 設計 · 裁板報價 · 才數</text>
+    <text x="92" y="356">✓ 木作樓梯 · 拉門 · 包梁</text>
+    <text x="92" y="400">✓ 天花板 · 壁板 · 圓弧放樣</text>
+    <text x="92" y="444">✓ 直角三角形 · 橢圓計算</text>
+    <text x="92" y="488">✓ 五金清單 · 即時圖示 · 免安裝</text>
   </g>
-  <text x="90" y="585" font-size="22" fill="#9a9085">謎樣木作 · chatscai10.github.io/cabinet-pro</text>
+  <text x="90" y="568" font-size="21" fill="#9a9085">chatscai10.github.io/cabinet-pro</text>
 </svg>

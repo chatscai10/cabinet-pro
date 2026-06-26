@@ -431,11 +431,33 @@
     });
   }
 
+  /* ---------- 頂層計算機分頁 ---------- */
+  function buildCalcNav() {
+    const nav = $('#calcNav'); if (!nav) return;
+    const tabs = [{ id: 'cabinet', icon: '🗄️', name: '櫃體' }]
+      .concat((CC.CALCS || []).map((c) => ({ id: c.id, icon: c.icon, name: c.name })));
+    nav.innerHTML = tabs.map((t, i) => `<button class="ctab${i === 0 ? ' ctab-on' : ''}" data-calc="${t.id}">${t.icon} ${t.name}</button>`).join('');
+    nav.querySelectorAll('[data-calc]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.calc)));
+  }
+  function switchView(id) {
+    $$('#calcNav .ctab').forEach((b) => b.classList.toggle('ctab-on', b.dataset.calc === id));
+    const isCab = (id === 'cabinet');
+    $('#view-cabinet').classList.toggle('hidden', !isCab);
+    $('#view-tool').classList.toggle('hidden', isCab);
+    if ($('#cabinetActions')) $('#cabinetActions').style.display = isCab ? '' : 'none';
+    if (isCab) { if (viewer) viewer.resize(); }
+    else {
+      const calc = (CC.CALCS || []).find((c) => c.id === id);
+      if (calc) CC.renderCalc(calc, $('#view-tool'));
+    }
+  }
+
   /* ---------- init ---------- */
   function init() {
     buildDimFields();
     buildSwatches();
     buildPresets();
+    buildCalcNav();
     bind();
     initAccordion();
     viewer = new CC.Viewer($('#viewer'), onHover);

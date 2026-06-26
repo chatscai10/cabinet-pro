@@ -150,6 +150,11 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 
 .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(176,106,54,.3); }
 .btn-primary:hover { background: var(--accent-d); }
 
+/* ---- 頂層計算機分頁（pill） ---- */
+.ctab { flex: none; font-size: 12.5px; padding: 6px 13px; border-radius: 999px; color: var(--ink-2); font-weight: 600; cursor: pointer; border: 1px solid var(--line); background: #fff; white-space: nowrap; transition: all .12s; }
+.ctab:hover { border-color: #d6cbbb; color: var(--ink); }
+.ctab-on { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 2px 6px rgba(176,106,54,.3); }
+
 /* ---- tabs ---- */
 .tab { flex: 1; padding: 11px 0; color: var(--ink-2); font-weight: 700; font-size: 13px; border-bottom: 2px solid transparent; cursor: pointer; transition: all .12s; }
 .tab:hover { color: var(--ink); background: var(--card-2); }
