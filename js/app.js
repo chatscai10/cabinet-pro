@@ -434,9 +434,13 @@
   /* ---------- 頂層計算機分頁 ---------- */
   function buildCalcNav() {
     const nav = $('#calcNav'); if (!nav) return;
-    const tabs = [{ id: 'cabinet', icon: '🗄️', name: '櫃體' }]
-      .concat((CC.CALCS || []).map((c) => ({ id: c.id, icon: c.icon, name: c.name })));
-    nav.innerHTML = tabs.map((t, i) => `<button class="ctab${i === 0 ? ' ctab-on' : ''}" data-calc="${t.id}">${t.icon} ${t.name}</button>`).join('');
+    let html = `<span class="ctab-cat">櫃體</span><button class="ctab ctab-on" data-calc="cabinet">🗄️ 櫃體計算機</button>`;
+    let lastCat = null;
+    (CC.CALCS || []).forEach((c) => {
+      if (c.cat !== lastCat) { html += `<span class="ctab-cat">${c.cat}</span>`; lastCat = c.cat; }
+      html += `<button class="ctab" data-calc="${c.id}">${c.icon} ${c.name}</button>`;
+    });
+    nav.innerHTML = html;
     nav.querySelectorAll('[data-calc]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.calc)));
   }
   function switchView(id) {

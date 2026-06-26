@@ -8,8 +8,8 @@
   const r1 = (n) => Math.round(n * 10) / 10;
   const r2 = (n) => Math.round(n * 100) / 100;
   const deg = (rad) => rad * 180 / Math.PI;
-  const CHIH = 303 * 303;          // 1 才 = 30.3cm × 30.3cm
-  const PING = 181.8 * 181.8;      // 1 坪 ≈ 6尺 × 6尺
+  const CHIH = 30.3 * 30.3;        // 面積才 = 1尺×1尺 = 30.3cm × 30.3cm = 918.09 cm²（本檔面積一律 cm²）
+  const PING = 181.818 * 181.818;  // 1 坪 = 6尺×6尺 ≈ 33057.85 cm²
 
   function svg(inner, vb) { return `<svg viewBox="${vb || '0 0 340 220'}" style="width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;display:block">${inner}</svg>`; }
   const txt = (x, y, s, o) => `<text x="${x}" y="${y}" font-size="${(o && o.s) || 11}" text-anchor="${(o && o.a) || 'middle'}" fill="${(o && o.c) || '#6f665b'}">${s}</text>`;
@@ -324,13 +324,272 @@
       },
     },
 
+    /* ---------- 才積 / 材積 ---------- */
+    {
+      id: 'boardfeet', icon: '🪚', name: '才積/材積', blurb: '實木一才＝1寸×1寸×1尺；算角材/原木材積與材料費。',
+      fields: [
+        { k: 'w', label: '寬 (cm)', def: 10 }, { k: 't', label: '厚 (cm)', def: 5 },
+        { k: 'l', label: '長 (cm)', def: 300 }, { k: 'qty', label: '數量 (支)', def: 1 },
+        { k: 'price', label: '單價 (元/才，0=不算)', def: 0 },
+      ],
+      compute(v) {
+        const vol = v.w * v.t * v.l, chih = vol / 278.18, tot = chih * Math.max(1, v.qty), bf = vol / 2359.7;
+        return {
+          w: v.w, t: v.t, l: v.l,
+          rows: [
+            { k: '單支材積', v: r2(chih) + ' 才', hl: true },
+            { k: '總材積 ×' + Math.max(1, v.qty), v: r2(tot) + ' 才', hl: true },
+            { k: '換算 board feet', v: r2(bf * Math.max(1, v.qty)) + ' bf' },
+            { k: '總體積', v: r1(vol * Math.max(1, v.qty) / 1000) + ' L' },
+          ].concat(v.price > 0 ? [{ k: '材料費', v: '$' + Math.round(tot * v.price).toLocaleString() }] : []),
+          notes: ['台才：1 才 = 1台寸×1台寸×1台尺 = 3.03×3.03×30.3 cm³。'],
+        };
+      },
+      diagram(v) { return svg(`<rect x="40" y="70" width="260" height="60" rx="3" fill="#e7c98a" stroke="#7c4a23" stroke-width="2"/>${txt(170, 160, '寬 ' + v.w + ' × 厚 ' + v.t + ' × 長 ' + v.l + ' cm')}`, '0 0 340 185'); },
+    },
+
+    /* ---------- 等分間距 ---------- */
+    {
+      id: 'spacing', icon: '📍', name: '等分間距', blurb: '在總長內等距排放 n 個物件，算間隙與每個放樣位置。',
+      fields: [
+        { k: 'L', label: '總長 (cm)', def: 200 }, { k: 'n', label: '物件數', def: 5 },
+        { k: 'w', label: '每物件寬 (cm，0=線)', def: 0 },
+      ],
+      compute(v) {
+        const n = Math.max(1, Math.round(v.n)), gap = (v.L - n * v.w) / (n + 1);
+        const centers = []; for (let i = 1; i <= n; i++) centers.push(r1(gap * i + v.w * (i - 1) + v.w / 2));
+        return {
+          gap, n, w: v.w, L: v.L,
+          rows: [
+            { k: '間隙（含兩端）', v: r2(gap) + ' cm', hl: true },
+            { k: '物件數', v: n + ' 個' },
+            { k: '各中心位置', v: centers.join(', ') + ' cm' },
+          ],
+          warn: gap < 0 ? '物件總寬已超過總長' : null,
+          notes: ['間隙 =（總長 − 物件數×寬）÷（物件數＋1），兩端與物件間皆等距。'],
+        };
+      },
+      diagram(v, o) {
+        const n = Math.min(o.n, 14), x0 = 20, W = 300, s = W / Math.max(v.L, 1), gap = Math.max(2, o.gap * s), w = Math.max(3, v.w * s);
+        let r = '', x = x0 + gap; for (let i = 0; i < n; i++) { r += `<rect x="${x}" y="92" width="${w}" height="36" fill="#e7c98a" stroke="#7c4a23"/>`; x += w + gap; }
+        return svg(`<line x1="${x0}" y1="110" x2="${x0 + W}" y2="110" stroke="#caa86b"/>${r}${txt(170, 165, '總長 ' + v.L + ' · 間隙 ' + r1(o.gap) + 'cm')}`, '0 0 340 190');
+      },
+    },
+
+    /* ---------- 多邊形斜切 ---------- */
+    {
+      id: 'polygon', icon: '⬡', name: '多邊形斜切', blurb: 'N 邊框/箱的斜切角、內角與尺寸（相框、六角箱）。',
+      fields: [{ k: 'N', label: '邊數', def: 6 }, { k: 'side', label: '邊長 (cm)', def: 30 }],
+      compute(v) {
+        const N = Math.max(3, Math.round(v.N)), miter = 180 / N, inner = (N - 2) * 180 / N;
+        const dia = v.side / Math.sin(Math.PI / N), apo = v.side / (2 * Math.tan(Math.PI / N));
+        const area = N * v.side * v.side / (4 * Math.tan(Math.PI / N));
+        return {
+          N,
+          rows: [
+            { k: '每邊斜切角', v: r1(miter) + '°', hl: true },
+            { k: '內角', v: r1(inner) + '°' },
+            { k: '外接圓直徑', v: r1(dia) + ' cm' },
+            { k: '內切圓直徑', v: r1(2 * apo) + ' cm' },
+            { k: '面積', v: r1(area) + ' cm²' },
+          ],
+          notes: ['鋸台角度設 ' + r1(miter) + '°（自 90° 量）；相框 N=4→45°、六角 N=6→30°。'],
+        };
+      },
+      diagram(v, o) {
+        const N = o.N, R = 72, cx = 170, cy = 105; let p = '';
+        for (let i = 0; i < N; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / N; p += `${r1(cx + R * Math.cos(a))},${r1(cy + R * Math.sin(a))} `; }
+        return svg(`<polygon points="${p}" fill="#f3ead9" stroke="#7c4a23" stroke-width="2"/>${txt(cx, cy + 4, N + ' 邊')}`, '0 0 340 210');
+      },
+    },
+
+    /* ---------- 複合斜切 ---------- */
+    {
+      id: 'compound', icon: '📦', name: '複合斜切', blurb: '斜面箱／皇冠線：依邊數與側面傾角算斜切角＋刀傾角。',
+      fields: [{ k: 'N', label: '邊數', def: 4 }, { k: 'slope', label: '側面離垂直角 (°)', def: 30 }],
+      compute(v) {
+        const N = Math.max(3, Math.round(v.N)), s = v.slope * Math.PI / 180, c = Math.PI / N;
+        const miter = deg(Math.atan(Math.cos(s) * Math.tan(c)));
+        const bevel = deg(Math.asin(Math.min(1, Math.sin(s) * Math.cos(c))));
+        return {
+          rows: [
+            { k: '斜切角 miter', v: r1(miter) + '°', hl: true },
+            { k: '刀傾角 bevel', v: r1(bevel) + '°', hl: true },
+            { k: '邊角', v: r1(360 / N) + '°' },
+          ],
+          notes: ['側面傾角 0°＝直箱（miter=' + r1(180 / N) + '°、bevel=0）。傾角＝側面離垂直的角度。'],
+        };
+      },
+    },
+
+    /* ---------- 坪數 / 面積 ---------- */
+    {
+      id: 'area', icon: '📏', name: '坪數/面積', blurb: '長寬換算 m²、坪、才(平方尺)，估價與下料常用。',
+      fields: [{ k: 'L', label: '長 (cm)', def: 360 }, { k: 'W', label: '寬 (cm)', def: 300 }],
+      compute(v) {
+        const a = v.L * v.W;
+        return {
+          L: v.L, W: v.W,
+          rows: [
+            { k: '面積', v: r2(a / 10000) + ' m²', hl: true },
+            { k: '坪', v: r2(a / 33057.85) + ' 坪', hl: true },
+            { k: '才（平方尺）', v: r1(a / CHIH) + ' 才' },
+            { k: '尺寸', v: r1(v.L / 30.3) + ' × ' + r1(v.W / 30.3) + ' 尺' },
+          ],
+          notes: ['1 坪 ≈ 3.306 m²（6尺×6尺）；面積才 = 1尺×1尺。'],
+        };
+      },
+      diagram(v) {
+        const s = Math.min(250 / Math.max(v.L, 1), 130 / Math.max(v.W, 1)), w = v.L * s, h = v.W * s;
+        return svg(`<rect x="${r1(170 - w / 2)}" y="${r1(110 - h / 2)}" width="${r1(w)}" height="${r1(h)}" fill="#f3ead9" stroke="#7c4a23" stroke-width="2"/>${txt(170, 200, v.L + ' × ' + v.W + ' cm')}`, '0 0 340 215');
+      },
+    },
+
+    /* ---------- 磁磚 ---------- */
+    {
+      id: 'tile', icon: '🟦', name: '磁磚', blurb: '區域＋磚尺寸＋磚縫＋損耗，算需磚數。',
+      fields: [
+        { k: 'L', label: '區域長 (cm)', def: 300 }, { k: 'W', label: '區域寬 (cm)', def: 240 },
+        { k: 'tl', label: '磚長 (cm)', def: 30 }, { k: 'tw', label: '磚寬 (cm)', def: 30 },
+        { k: 'gap', label: '磚縫 (cm)', def: 0.3 }, { k: 'waste', label: '損耗 (%)', def: 10 },
+      ],
+      compute(v) {
+        const A = v.L * v.W, eff = (v.tl + v.gap) * (v.tw + v.gap), pure = A / eff, need = Math.ceil(pure * (1 + v.waste / 100));
+        return {
+          L: v.L, W: v.W, tl: v.tl, tw: v.tw, gap: v.gap,
+          rows: [
+            { k: '區域面積', v: r2(A / 33057.85) + ' 坪' },
+            { k: '純需求', v: Math.ceil(pure) + ' 片' },
+            { k: '含損耗需磚', v: need + ' 片', hl: true },
+          ],
+        };
+      },
+      diagram(v) {
+        const s = Math.min(250 / Math.max(v.L, 1), 120 / Math.max(v.W, 1)), w = v.L * s, h = v.W * s, x0 = r1(170 - w / 2), y0 = 40;
+        const tx = Math.max(8, (v.tl + v.gap) * s), ty = Math.max(8, (v.tw + v.gap) * s);
+        let g = `<rect x="${x0}" y="${y0}" width="${r1(w)}" height="${r1(h)}" fill="#eef3f6" stroke="#7c4a23"/>`;
+        for (let x = x0; x < x0 + w; x += tx) g += `<line x1="${r1(x)}" y1="${y0}" x2="${r1(x)}" y2="${r1(y0 + h)}" stroke="#9fb6c4"/>`;
+        for (let y = y0; y < y0 + h; y += ty) g += `<line x1="${x0}" y1="${r1(y)}" x2="${r1(x0 + w)}" y2="${r1(y)}" stroke="#9fb6c4"/>`;
+        return svg(g + txt(170, y0 + h + 16, v.L + '×' + v.W + ' / 磚 ' + v.tl + '×' + v.tw), '0 0 340 200');
+      },
+    },
+
+    /* ---------- 油漆 ---------- */
+    {
+      id: 'paint', icon: '🎨', name: '油漆', blurb: '牆面積×道數÷塗佈率，算需漆量與桶數。',
+      fields: [
+        { k: 'len', label: '牆面總長 (cm)', def: 1200 }, { k: 'h', label: '牆高 (cm)', def: 280 },
+        { k: 'coats', label: '塗刷道數', def: 2 }, { k: 'cov', label: '塗佈率 (m²/L)', def: 10 }, { k: 'can', label: '桶裝 (L/桶)', def: 5 },
+      ],
+      compute(v) {
+        const A = v.len * v.h / 10000, liter = A * v.coats / Math.max(v.cov, 1), cans = Math.ceil(liter / Math.max(v.can, 0.1));
+        return {
+          len: v.len, h: v.h,
+          rows: [
+            { k: '牆面積', v: r2(A) + ' m²（' + r2(A / 3.3058) + ' 坪）' },
+            { k: '需漆量', v: r2(liter) + ' L', hl: true },
+            { k: '桶數', v: cans + ' 桶', hl: true },
+          ],
+          notes: ['未扣門窗開口，可自行減去開口面積。'],
+        };
+      },
+      diagram(v) { return svg(`<rect x="50" y="40" width="240" height="120" fill="#f3ead9" stroke="#7c4a23" stroke-width="2"/>${txt(170, 180, '牆 ' + v.len + ' × ' + v.h + ' cm')}`, '0 0 340 200'); },
+    },
+
+    /* ---------- 木地板 ---------- */
+    {
+      id: 'flooring', icon: '🟫', name: '木地板', blurb: '房間坪數＋每箱坪數＋損耗，算需幾箱。',
+      fields: [
+        { k: 'L', label: '房長 (cm)', def: 400 }, { k: 'W', label: '房寬 (cm)', def: 350 },
+        { k: 'perBox', label: '每箱坪數', def: 0.5 }, { k: 'waste', label: '損耗 (%)', def: 10 },
+      ],
+      compute(v) {
+        const ping = v.L * v.W / 33057.85, withW = ping * (1 + v.waste / 100), boxes = Math.ceil(withW / Math.max(v.perBox, 0.01));
+        return {
+          L: v.L, W: v.W,
+          rows: [
+            { k: '地坪', v: r2(ping) + ' 坪', hl: true },
+            { k: '含損耗', v: r2(withW) + ' 坪' },
+            { k: '需箱數', v: boxes + ' 箱', hl: true },
+          ],
+        };
+      },
+      diagram(v) {
+        const x0 = 40, y0 = 40, w = 260, h = 130;
+        let g = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#e7c98a" stroke="#7c4a23"/>`;
+        for (let y = y0 + 14; y < y0 + h; y += 14) g += `<line x1="${x0}" y1="${y}" x2="${x0 + w}" y2="${y}" stroke="#b8935a"/>`;
+        return svg(g + txt(170, y0 + h + 16, v.L + ' × ' + v.W + ' cm'), '0 0 340 200');
+      },
+    },
+
+    /* ---------- 圓形 ---------- */
+    {
+      id: 'circle', icon: '⭕', name: '圓形', blurb: '直徑求周長、面積；圓周等分弦長（圓桌、圓窗放樣）。',
+      fields: [{ k: 'd', label: '直徑 (cm)', def: 90 }, { k: 'n', label: '圓周等分數', def: 6 }],
+      compute(v) {
+        const r = v.d / 2, circ = Math.PI * v.d, area = Math.PI * r * r, n = Math.max(2, Math.round(v.n)), chord = v.d * Math.sin(Math.PI / n);
+        return {
+          d: v.d, n,
+          rows: [
+            { k: '周長', v: r2(circ) + ' cm', hl: true },
+            { k: '面積', v: r1(area) + ' cm²' },
+            { k: '每等分弦長', v: r2(chord) + ' cm' },
+            { k: '每等分角', v: r1(360 / n) + '°' },
+          ],
+        };
+      },
+      diagram(v, o) {
+        const R = 80, cx = 170, cy = 105; let m = '';
+        for (let i = 0; i < o.n; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / o.n; m += `<circle cx="${r1(cx + R * Math.cos(a))}" cy="${r1(cy + R * Math.sin(a))}" r="3" fill="#b06a36"/>`; }
+        return svg(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#f3ead9" stroke="#7c4a23" stroke-width="2"/>${m}${txt(cx, cy + 4, '⌀ ' + o.d)}`, '0 0 340 210');
+      },
+    },
+
+    /* ---------- 單位換算 ---------- */
+    {
+      id: 'units', icon: '🔁', name: '單位換算', blurb: '長度在 公分／公釐／公尺／英吋／英尺／台寸／台尺 間互換。',
+      fields: [
+        { k: 'val', label: '數值', def: 30 },
+        { k: 'unit', type: 'select', label: '來源單位', def: 'cm', options: [
+          { v: 'cm', t: '公分 cm' }, { v: 'mm', t: '公釐 mm' }, { v: 'm', t: '公尺 m' },
+          { v: 'in', t: '英吋 in' }, { v: 'ft', t: '英尺 ft' }, { v: 'tsun', t: '台寸' }, { v: 'chih', t: '台尺' },
+        ] },
+      ],
+      compute(v) {
+        const F = { cm: 1, mm: 0.1, m: 100, in: 2.54, ft: 30.48, tsun: 3.03, chih: 30.3 };
+        const cm = v.val * (F[v.unit] || 1);
+        return {
+          rows: [
+            { k: '公分 cm', v: r2(cm) }, { k: '公釐 mm', v: r1(cm / 0.1) }, { k: '公尺 m', v: r2(cm / 100) },
+            { k: '英吋 in', v: r2(cm / 2.54) }, { k: '英尺 ft', v: r2(cm / 30.48) },
+            { k: '台寸', v: r2(cm / 3.03) }, { k: '台尺', v: r2(cm / 30.3), hl: true },
+          ],
+        };
+      },
+    },
+
   ];
+
+  /* 分類（供頂層分頁分組） */
+  const CAT = {
+    stairs: '木作', slidingdoor: '木作', beam: '木作', boardfeet: '木作', spacing: '木作', polygon: '木作', compound: '木作',
+    triangle: '放樣數學', ellipse: '放樣數學', arc: '放樣數學', circle: '放樣數學', units: '放樣數學',
+    ceiling: '裝潢', wallpanel: '裝潢', area: '裝潢', tile: '裝潢', paint: '裝潢', flooring: '裝潢',
+  };
+  const CATORDER = { 木作: 0, 放樣數學: 1, 裝潢: 2 };
+  CALCS.forEach((c) => { c.cat = CAT[c.id] || '其他'; });
+  CALCS.sort((a, b) => (CATORDER[a.cat] - CATORDER[b.cat]));
 
   /* ---------- 通用呈現 ---------- */
   function renderCalc(calc, container) {
-    const fields = calc.fields.map((f) =>
-      `<label class="field"><span>${f.label}${f.tip ? ` <span class="help" data-tip="${f.tip}">?</span>` : ''}</span>
-       <input class="inp" type="number" step="any" value="${f.def}" data-k="${f.k}"></label>`).join('');
+    const fields = calc.fields.map((f) => {
+      const lbl = `<span>${f.label}${f.tip ? ` <span class="help" data-tip="${f.tip}">?</span>` : ''}</span>`;
+      if (f.type === 'select') {
+        const opts = f.options.map((o) => `<option value="${o.v}"${o.v === f.def ? ' selected' : ''}>${o.t}</option>`).join('');
+        return `<label class="field">${lbl}<select class="inp" data-k="${f.k}">${opts}</select></label>`;
+      }
+      return `<label class="field">${lbl}<input class="inp" type="number" step="any" value="${f.def}" data-k="${f.k}"></label>`;
+    }).join('');
     container.innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div class="card card-pad">
@@ -346,7 +605,7 @@
       </div>`;
     const inputs = Array.from(container.querySelectorAll('[data-k]'));
     const recompute = () => {
-      const v = {}; inputs.forEach((i) => { v[i.dataset.k] = parseFloat(i.value) || 0; });
+      const v = {}; inputs.forEach((i) => { v[i.dataset.k] = (i.tagName === 'SELECT') ? i.value : (parseFloat(i.value) || 0); });
       let out; try { out = calc.compute(v); } catch (e) { out = { rows: [{ k: '輸入有誤', v: e.message }] }; }
       container.querySelector('[data-result]').innerHTML =
         (out.rows || []).map((r) => `<div class="flex justify-between py-1.5" style="border-bottom:1px solid var(--line-2)">
@@ -356,7 +615,7 @@
         + (out.warn ? `<p class="hint" style="color:var(--warn)">⚠ ${out.warn}</p>` : '');
       container.querySelector('[data-diagram]').innerHTML = calc.diagram ? calc.diagram(v, out) : '';
     };
-    inputs.forEach((i) => i.addEventListener('input', recompute));
+    inputs.forEach((i) => { i.addEventListener('input', recompute); i.addEventListener('change', recompute); });
     recompute();
   }
 
